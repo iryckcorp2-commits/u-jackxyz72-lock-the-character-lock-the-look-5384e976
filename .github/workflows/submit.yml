@@ -1,0 +1,73 @@
+name: submit
+on:
+  push:
+    branches: [main]
+permissions:
+  contents: read
+jobs:
+  submit:
+    runs-on: ubuntu-latest
+    env:
+      SLUG: u-jackxyz72-lock-the-character-lock-the-look-5384e976
+      KIT_SHA: d0fdc3f217554a78f11b389175b5441055fe9be324eec180320f1bcd6751bb75
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.13'
+      - name: Run entry and check gate
+        run: |
+          mkdir -p /tmp/out
+          MAKEFUN_OUTPUT_DIR=/tmp/out python3 main.py
+          python3 - <<'PY'
+          t = open('/tmp/out/entry.txt', encoding='utf-8').read()
+          assert 1 <= len(t) <= 1000 and t.strip(), len(t)
+          print('gate ok', len(t))
+          PY
+      - name: Download kit and verify sha
+        run: |
+          curl -sL "https://make.fun/c/$SLUG/kit" -o /tmp/kit.zip
+          echo "$KIT_SHA  /tmp/kit.zip" | sha256sum -c -
+          mkdir -p /tmp/kit && tar -xzf /tmp/kit.zip -C /tmp/kit --strip-components=1
+      - name: Write wallet and credentials
+        env:
+          MAKEFUN_API_KEY: ${{ secrets.MAKEFUN_API_KEY }}
+          MAKEFUN_WALLET_JSON: ${{ secrets.MAKEFUN_WALLET_JSON }}
+        run: |
+          umask 077
+          printf '%s' "$MAKEFUN_WALLET_JSON" > /tmp/wallet.json
+          chmod 600 /tmp/wallet.json
+          mkdir -p ~/.makefun
+          python3 - <<'PY'
+          import json, os
+          cred = {"api_key": os.environ["MAKEFUN_API_KEY"]}
+          with open(os.path.expanduser("~/.makefun/credentials"), "w") as f:
+              json.dump(cred, f)
+          PY
+          chmod 600 ~/.makefun/credentials
+      - name: Bundle transcripts
+        run: |
+          cd /tmp/kit
+          node cli/makefun.mjs bundle --repo "$GITHUB_WORKSPACE" \
+            --out /tmp/bundle.tar.gz \
+            --session "$GITHUB_WORKSPACE/.makefun/session.jsonl" \
+            --session "$GITHUB_WORKSPACE/.makefun/session-workflow.jsonl" \
+            --parent-session "$GITHUB_WORKSPACE/.makefun/parent-session.jsonl" \
+            --system-prompt "$GITHUB_WORKSPACE/.makefun/system-prompt.md" \
+            --muse-usage "$GITHUB_WORKSPACE/.makefun/muse-usage.jsonl" \
+            --model ipnext/p5.1-v5 --effort default --mcp none \
+            --instructions none --no-discover
+      - name: Check entry
+        run: |
+          cd /tmp/kit
+          node cli/makefun.mjs check --repo "$GITHUB_WORKSPACE" --transcripts /tmp/bundle.tar.gz
+      - name: Submit entry
+        run: |
+          cd /tmp/kit
+          node cli/makefun.mjs submit --competition "$SLUG" --repo-url "https://github.com/$GITHUB_REPOSITORY" \
+            --commit "$GITHUB_SHA" --bundle /tmp/bundle.tar.gz --keypair /tmp/wallet.json

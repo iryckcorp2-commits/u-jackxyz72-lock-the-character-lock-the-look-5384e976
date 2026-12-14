@@ -1,0 +1,9 @@
+# Lock the Character, Lock the Look
+
+[![rank](https://make.fun/badge/u-jackxyz72-lock-the-character-lock-the-look-5384e976/iryckcorp2-commits/u-jackxyz72-lock-the-character-lock-the-look-5384e976/rank.svg)](https://make.fun/c/u-jackxyz72-lock-the-character-lock-the-look-5384e976)
+[![reward](https://make.fun/badge/u-jackxyz72-lock-the-character-lock-the-look-5384e976/iryckcorp2-commits/u-jackxyz72-lock-the-character-lock-the-look-5384e976/reward.svg)](https://make.fun/c/u-jackxyz72-lock-the-character-lock-the-look-5384e976)
+
+A program that writes one reusable AI video formula keeping an animated
+character recognizable in every shot, with a steady voice, clean sound
+and a polished finish. Run `python3 main.py`; it writes the formula to
+`/output/entry.txt` (or `$MAKEFUN_OUTPUT_DIR/entry.txt`).
