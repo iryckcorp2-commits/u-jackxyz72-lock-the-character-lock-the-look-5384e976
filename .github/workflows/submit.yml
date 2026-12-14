@@ -58,10 +58,19 @@ jobs:
             --session "$GITHUB_WORKSPACE/.makefun/session.jsonl" \
             --session "$GITHUB_WORKSPACE/.makefun/session-workflow.jsonl" \
             --parent-session "$GITHUB_WORKSPACE/.makefun/parent-session.jsonl" \
-            --system-prompt "$GITHUB_WORKSPACE/.makefun/system-prompt.md" \
+            --prompt-file "$GITHUB_WORKSPACE/.makefun/prompt.txt" \
+            --no-discover \
+            --no-family \
+            --prompt-origin handed-off \
+            --prompt-via telegram \
             --muse-usage "$GITHUB_WORKSPACE/.makefun/muse-usage.jsonl" \
-            --model ipnext/p5.1-v5 --effort default --mcp none \
-            --instructions none --no-discover
+            --system-prompt "$GITHUB_WORKSPACE/.makefun/system-prompt.md" \
+            --instructions none \
+            --mcp none \
+            --harness muse-app \
+            --provider ipnext \
+            --model ipnext/p5.1-v5 \
+            --effort default
       - name: Check entry
         run: |
           cd /tmp/kit
