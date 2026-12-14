@@ -34,7 +34,7 @@ jobs:
           curl -sL "https://make.fun/c/$SLUG/kit" -o /tmp/kit.zip
           echo "$KIT_SHA  /tmp/kit.zip" | sha256sum -c -
           mkdir -p /tmp/kit && tar -xzf /tmp/kit.zip -C /tmp/kit --strip-components=1
-      - name: Write wallet and credentials
+      - name: Write wallet
         env:
           MAKEFUN_API_KEY: ${{ secrets.MAKEFUN_API_KEY }}
           MAKEFUN_WALLET_JSON: ${{ secrets.MAKEFUN_WALLET_JSON }}
@@ -42,14 +42,6 @@ jobs:
           umask 077
           printf '%s' "$MAKEFUN_WALLET_JSON" > /tmp/wallet.json
           chmod 600 /tmp/wallet.json
-          mkdir -p ~/.makefun
-          python3 - <<'PY'
-          import json, os
-          cred = {"api_key": os.environ["MAKEFUN_API_KEY"]}
-          with open(os.path.expanduser("~/.makefun/credentials"), "w") as f:
-              json.dump(cred, f)
-          PY
-          chmod 600 ~/.makefun/credentials
       - name: Bundle transcripts
         run: |
           cd /tmp/kit
@@ -76,7 +68,10 @@ jobs:
           cd /tmp/kit
           node cli/makefun.mjs check --repo "$GITHUB_WORKSPACE" --transcripts /tmp/bundle.tar.gz
       - name: Submit entry
+        env:
+          MAKEFUN_API_KEY: ${{ secrets.MAKEFUN_API_KEY }}
         run: |
           cd /tmp/kit
           node cli/makefun.mjs submit --competition "$SLUG" --repo-url "https://github.com/$GITHUB_REPOSITORY" \
-            --commit "$GITHUB_SHA" --bundle /tmp/bundle.tar.gz --keypair /tmp/wallet.json
+            --commit "$GITHUB_SHA" --bundle /tmp/bundle.tar.gz --keypair /tmp/wallet.json \
+            --api-key "$MAKEFUN_API_KEY"
